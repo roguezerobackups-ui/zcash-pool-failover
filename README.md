@@ -32,6 +32,18 @@ sudo mkdir -p /etc/rogue-pool && git clone https://github.com/roguezerobackups-u
 
 Re-running is safe. Status any time: `sudo /opt/rogue-pool/failover/status.sh`.
 
+## Pending values (install now, finish later)
+POOL_ADDRESS=PENDING and/or WITNESS_URL=PENDING are accepted. The preflight prints a WARNING instead of stopping.
+- POOL_ADDRESS=PENDING: Zebra starts and syncs with miner_address unset. Miningcore and the failover agent stay disabled.
+- WITNESS_URL=PENDING: the failover agent stays disabled (no automatic failover yet).
+- If Orin's Postgres (5432 over Tailscale) is unreachable, the installer warns and continues; Zebra still syncs. The replica is set up on a later run.
+
+When Dylan sends the real values, put them in the same env file and run:
+
+    sudo ./install.sh --update-env /etc/rogue-pool/install.env
+
+--update-env re-applies the values (Zebra miner address, Miningcore config, failover agent on/off) and skips package installs, image pulls and the base backup. A full re-run of the installer with the same env file does the same plus the skipped steps, and is safe to repeat.
+
 ## Secrets Dylan must send (never in this repo)
 `TS_AUTHKEY`, `PG_REPL_PASSWORD`, `MC_PG_PASSWORD`, `WITNESS_TOKEN` (TOKEN_THOR), `PAYOUT_API_TOKEN`, `CF_TUNNEL_TOKEN`.
 Non-secret: `POOL_ADDRESS` (public t1), `WITNESS_URL`.
