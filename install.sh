@@ -117,13 +117,13 @@ if [ ! -s "$DATA_DIR"/postgres/PG_VERSION ]; then
       pg_basebackup -h "$ORIN_TS_IP" -p 5432 -U replicator -D /var/lib/postgresql/data -X stream -R -C -S "rogue_$SITE" -P || { warn "base backup failed; replica not set up"; rm -rf "$DATA_DIR"/postgres/*; }
   else warn "skipping Postgres replica (Orin unreachable)"; fi
 fi
+fi
 if [ "$UPDATE_ONLY" = 1 ]; then docker compose up -d --force-recreate zebra; else docker compose up -d zebra; fi
 [ -s "$DATA_DIR"/postgres/PG_VERSION ] && docker compose up -d postgres
 sleep 10
 if [ -s "$DATA_DIR"/postgres/PG_VERSION ]; then
   docker exec zcash-postgres psql -U miningcore -d miningcore -Atc 'select pg_is_in_recovery()' | grep -q t && log "Postgres: streaming replica OK" || warn "Postgres is not in recovery (check before enabling failover)"
 else warn "Postgres replica not set up yet"; fi
-fi
 
 # ---------- 6. Portal (standby, read-only), web, tunnel, failover agent ----------
 [ -f /run/rogue-pool/role.json ] || echo '{"role":"standby","epoch":0}' > /run/rogue-pool/role.json
