@@ -1,0 +1,12 @@
+[Unit]
+Description=Rogue pool failover agent (lease + fencing)
+After=docker.service network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/rogue-pool/failover/rogue-failover-agent.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

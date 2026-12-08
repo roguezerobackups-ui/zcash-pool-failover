@@ -1,0 +1,11 @@
+name = "rogue-pool-witness"
+main = "worker.js"
+compatibility_date = "2025-11-01"
+
+[[durable_objects.bindings]]
+name = "LEASE"
+class_name = "Lease"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Lease"]

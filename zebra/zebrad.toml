@@ -1,0 +1,21 @@
+# Thor standby Zebra: independent mainnet node (own sync, own peers).
+[network]
+network = "Mainnet"
+listen_addr = "0.0.0.0:8233"
+cache_dir = "/home/zebra/.cache/zebra"
+
+[rpc]
+listen_addr = "127.0.0.1:8232"
+rpc_user = "pool"
+rpc_password_file = "/run/secrets/rpc_password"
+enable_cookie_auth = false
+
+[state]
+cache_dir = "/home/zebra/.cache/zebra"
+
+[tracing]
+use_color = false
+
+[mining]
+# Public pool address only (no keys on this machine). Filled in by install.sh from POOL_ADDRESS.
+miner_address = "__POOL_ADDRESS__"

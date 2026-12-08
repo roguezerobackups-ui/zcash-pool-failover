@@ -1,0 +1,64 @@
+# Rogue Zcash pool - STANDBY site (Thor). Same images/versions as the Orin primary.
+# Host networking everywhere (works with or without Docker bridge networking).
+name: zcash-pool
+services:
+  zebra:
+    image: zfnd/zebra:7.3.0
+    container_name: zcash-zebra
+    restart: unless-stopped
+    network_mode: host
+    mem_limit: 12g
+    volumes:
+      - ./zebra/zebrad.toml:/home/zebra/.config/zebrad.toml:ro
+      - ./secrets/zebra_rpc_password:/run/secrets/rpc_password:ro
+      - ${DATA_DIR}/zebra:/home/zebra/.cache/zebra
+    stop_grace_period: 60s
+  postgres:
+    # Streaming replica of Orin (hot standby). Promoted only by the failover agent while holding the lease.
+    image: postgres:16-bookworm
+    container_name: zcash-postgres
+    restart: unless-stopped
+    network_mode: host
+    mem_limit: 2g
+    shm_size: 256m
+    user: postgres
+    command: [postgres, -c, listen_addresses=127.0.0.1, -c, port=5432, -c, hot_standby=on, -c, shared_buffers=512MB]
+    volumes:
+      - ${DATA_DIR}/postgres:/var/lib/postgresql/data
+  miningcore:
+    # Only started by the failover agent when this site holds the primary lease.
+    profiles: [active]
+    image: ${MININGCORE_IMAGE}
+    build: { context: ./miningcore, network: host }
+    container_name: zcash-miningcore
+    restart: unless-stopped
+    network_mode: host
+    mem_limit: 3g
+    environment: { ROGUE_PORTAL_AUTH_URL: 'http://127.0.0.1:8091/internal/stratum-auth' }
+    volumes:
+      - ./miningcore/config.json:/app/config.json:ro
+      - ${DATA_DIR}/miningcore:/app/data
+  portal:
+    image: ${PORTAL_IMAGE}
+    build: { context: ./portal, network: host }
+    container_name: zcash-portal
+    restart: unless-stopped
+    network_mode: host
+    mem_limit: 512m
+    env_file: [./secrets/portal.env]
+    volumes: [ '/run/rogue-pool:/run/rogue-pool:ro' ]
+  web:
+    image: nginx:1.27-alpine
+    container_name: zcash-web
+    restart: unless-stopped
+    network_mode: host
+    mem_limit: 128m
+    volumes: [ './web/nginx.conf:/etc/nginx/conf.d/default.conf:ro' ]
+  cloudflared:
+    # Thor's own tunnel (separate from Orin's). The witness points mining.<domain> at the lease holder's tunnel.
+    image: cloudflare/cloudflared:latest
+    container_name: zcash-cloudflared
+    restart: unless-stopped
+    network_mode: host
+    command: [tunnel, --no-autoupdate, run]
+    environment: [ 'TUNNEL_TOKEN=${CF_TUNNEL_TOKEN}' ]
