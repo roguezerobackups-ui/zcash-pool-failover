@@ -76,7 +76,11 @@ fi
 
 # ---------- 3. Files + secrets (0600/0400, never printed) ----------
 mkdir -p "$INSTALL_DIR" "$DATA_DIR"/zebra "$DATA_DIR"/postgres "$DATA_DIR"/miningcore /etc/rogue-pool /run/rogue-pool
-rsync -a --delete --exclude .git --exclude secrets "$HERE"/ "$INSTALL_DIR"/
+# Same-dir safe: if the checkout IS the install dir (or a symlink to it), skip the copy.
+same_dir(){ [ "$(realpath "$1" 2>/dev/null)" = "$(realpath "$2" 2>/dev/null)" ]; }
+if same_dir "$HERE" "$INSTALL_DIR"; then log "checkout is the install dir ($INSTALL_DIR) - no file copy needed"; else
+  rsync -a --delete --exclude .git --exclude secrets "$HERE"/ "$INSTALL_DIR"/
+fi
 cd "$INSTALL_DIR"; mkdir -p secrets; chmod 700 secrets; umask 077
 [ -s secrets/zebra_rpc_password ] || tr -dc A-Za-z0-9 </dev/urandom | head -c 40 > secrets/zebra_rpc_password
 printf 'DATABASE_URL=postgres://miningcore:%s@127.0.0.1:5432/miningcore\nZEBRA_RPC_URL=http://127.0.0.1:8232\nZEBRA_RPC_USER=pool\nZEBRA_RPC_PASSWORD=%s\nMININGCORE_API=http://127.0.0.1:4000\nPOOL_ID=zec1\nPUBLIC_HOST=%s\nCOOKIE_SECURE=1\nPAYOUT_LISTEN=%s:8092\nPAYOUT_API_TOKEN=%s\nPOOL_HOT_WALLET=%s\nROLE_FILE=/run/rogue-pool/role.json\n' \
@@ -128,7 +132,8 @@ else warn "Postgres replica not set up yet"; fi
 # ---------- 6. Portal (standby, read-only), web, tunnel, failover agent ----------
 [ -f /run/rogue-pool/role.json ] || echo '{"role":"standby","epoch":0}' > /run/rogue-pool/role.json
 docker compose up -d portal web cloudflared
-install -m 755 failover/rogue-failover-agent.sh "$INSTALL_DIR"/failover/rogue-failover-agent.sh
+same_dir failover/rogue-failover-agent.sh "$INSTALL_DIR"/failover/rogue-failover-agent.sh || install -m 755 failover/rogue-failover-agent.sh "$INSTALL_DIR"/failover/rogue-failover-agent.sh
+chmod 755 "$INSTALL_DIR"/failover/rogue-failover-agent.sh
 install -m 644 failover/rogue-failover-agent.service /etc/systemd/system/rogue-failover-agent.service
 systemctl daemon-reload
 if [ "$POOL_PENDING" = 1 ] || [ "$WITNESS_PENDING" = 1 ]; then
