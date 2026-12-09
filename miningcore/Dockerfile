@@ -4,7 +4,9 @@
 #   - username auth (stratum login = account.worker, checked against the portal)
 #   - r2 / NU7: ZEC jobs use Zebra's getblocktemplate coinbase (v5/v6) + header roots verbatim, the pool reward is read
 #     from the coinbase outputs, and every new block is preflighted with Zebra's block-proposal mode.
-# Image tag: 4b628c1-r2.  Tests: docker build --target test .
+#   - r3: the Zcash z-address startup check only applies when the pool's Miningcore payment processing is enabled
+#     (fixes the "Pool z-address is not configured" crash loop when payouts are done by the Rogue signer).
+# Image tag: 4b628c1-r3.  Tests: docker build --target test .
 FROM mcr.microsoft.com/dotnet/sdk:6.0-jammy AS builder
 # NuGet restores hang on hosts with a slow/broken IPv6 path (seen on Orin); IPv4 only for the build.
 ENV DOTNET_SYSTEM_NET_DISABLEIPV6=1 NUGET_ENABLE_LEGACY_CSPROJ_PACK=false
@@ -23,13 +25,13 @@ RUN dotnet publish -c Release --framework net6.0 -o /app/build && test -f /app/b
 
 # Regression tests against real post-NU7 mainnet blocks (not part of the runtime image)
 FROM builder AS test
-COPY rogue/tests/RogueZebraJobTests.cs /app/src/Miningcore.Tests/Blockchain/Equihash/RogueZebraJobTests.cs
+COPY rogue/tests/ /app/src/Miningcore.Tests/Blockchain/Equihash/
 WORKDIR /app/src/Miningcore.Tests
 RUN dotnet build -c Release && cp /app/build/libmultihash.so bin/Release/net6.0/ && \
-    dotnet test -c Release --no-build --filter "FullyQualifiedName~RogueZebraJobTests" --logger "console;verbosity=normal"
+    dotnet test -c Release --no-build --filter "FullyQualifiedName~Rogue" --logger "console;verbosity=normal"
 
 FROM mcr.microsoft.com/dotnet/aspnet:6.0-jammy
-LABEL org.opencontainers.image.version="4b628c1-r2" org.opencontainers.image.description="Rogue Miningcore (Zebra/NU7 coinbase)"
+LABEL org.opencontainers.image.version="4b628c1-r3" org.opencontainers.image.description="Rogue Miningcore (Zebra/NU7 coinbase)"
 RUN apt-get update && apt-get install -y libzmq5 libsodium23 curl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=builder /app/build ./

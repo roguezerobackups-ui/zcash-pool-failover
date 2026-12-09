@@ -1,4 +1,5 @@
 # Rogue NU7 patch (r2): Zebra-built coinbase + header roots for ZEC jobs, plus a live block-proposal preflight.
+# Rogue r3: the Zcash z-address check only applies when the pool's own Miningcore payment processing is enabled.
 import sys, pathlib
 root = pathlib.Path(sys.argv[1])  # .../src/Miningcore
 
@@ -50,3 +51,32 @@ edit("Blockchain/Equihash/EquihashJobManager.cs", [
      "                if(isNew && job is RogueZebraEquihashJob rzj && rzj.UsesNodeCoinbase)\n"
      "                    _ = RogueProposalCheckAsync(rzj, ct);\n"),
 ])
+
+# Rogue r3: EquihashPool.Configure threw "Pool z-address is not configured" for every Zcash pool without extra.zAddress,
+# even when Miningcore's payout processor is disabled (the Rogue pool pays out with its own signer and mines to a
+# transparent t1 address). Require the z-address only when that pool's paymentProcessing.enabled is true.
+edit("Blockchain/Equihash/EquihashPool.cs", [(
+    '        if(pc.Template.As<EquihashCoinTemplate>().UsesZCashAddressFormat &&\n'
+    '           string.IsNullOrEmpty(extraConfig?.ZAddress))\n',
+    '        // Rogue r3: zAddress is only used by Miningcore\'s own Equihash payout handler, so require it only when enabled\n'
+    '        if(pc.Template.As<EquihashCoinTemplate>().UsesZCashAddressFormat &&\n'
+    '           pc.PaymentProcessing?.Enabled == true &&\n'
+    '           string.IsNullOrEmpty(extraConfig?.ZAddress))\n')])
+
+# Rogue r3: the decision lives in a small static helper so the regression tests can check it without
+# constructing a full EquihashPool (which needs the persistence services).
+edit("Blockchain/Equihash/EquihashPool.cs", [(
+    '    private EquihashJobManager createEquihashExtraNonceProvider()\n',
+    '    // Rogue r3: zAddress is only used by Miningcore\'s own payout handler (PayoutManager runs it only for pools\n'
+    '    // with paymentProcessing.enabled), so a pool that mines to a transparent t1 address must not require it.\n'
+    '    internal static bool RogueZAddressRequired(PoolConfig pc, EquihashPoolConfigExtra extraConfig)\n'
+    '    {\n'
+    '        return pc.Template.As<EquihashCoinTemplate>().UsesZCashAddressFormat &&\n'
+    '               pc.PaymentProcessing?.Enabled == true &&\n'
+    '               string.IsNullOrEmpty(extraConfig?.ZAddress);\n'
+    '    }\n\n'
+    '    private EquihashJobManager createEquihashExtraNonceProvider()\n'), (
+    '        if(pc.Template.As<EquihashCoinTemplate>().UsesZCashAddressFormat &&\n'
+    '           pc.PaymentProcessing?.Enabled == true &&\n'
+    '           string.IsNullOrEmpty(extraConfig?.ZAddress))\n',
+    '        if(RogueZAddressRequired(pc, extraConfig))\n')])

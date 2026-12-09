@@ -16,7 +16,7 @@ Dylan's Mac mini (Leanna's Mini), which pays from whichever site currently holds
 |---|---|---|
 | Zebra 7.3.0 (own mainnet sync) | `zfnd/zebra:7.3.0` (multi-arch) | syncs continuously (1-2 days first time) |
 | PostgreSQL 16 | `postgres:16-bookworm` | streaming replica of Orin over Tailscale |
-| Miningcore (pinned 4b628c1 + Rogue patches, image tag 4b628c1-r2: Zebra-built NU7 coinbase) | prebuilt GHCR image, else built from `miningcore/Dockerfile` | **stopped** (no share counting) until promoted |
+| Miningcore (pinned 4b628c1 + Rogue patches, image tag 4b628c1-r3: Zebra-built NU7 coinbase, z-address only required with Miningcore payouts) | prebuilt GHCR image, else built from `miningcore/Dockerfile` | **stopped** (no share counting) until promoted |
 | Portal (accounts, dashboard) | prebuilt GHCR image, else built from `portal/Dockerfile` | read-only; payouts API refuses (409) |
 | nginx + cloudflared (Thor's own tunnel) | official images | serves only when the witness points DNS here |
 | `rogue-failover-agent` (systemd) | - | renews/obtains the lease, promotes, fences |

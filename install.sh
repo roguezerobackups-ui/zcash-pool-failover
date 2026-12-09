@@ -18,7 +18,7 @@ die(){ echo -e "\033[1;31m[rogue-pool] STOP:\033[0m $*" >&2; exit 1; }
 [ -f "$ENV_FILE" ] || die "env file $ENV_FILE not found (copy .env.example, fill it in, chmod 600)"
 set -a; . "$ENV_FILE"; set +a
 : "${DATA_DIR:=/srv/rogue-pool}" "${SITE:=thor}" "${ORIN_TS_IP:=100.105.207.120}" "${INSTALL_DIR:=/opt/rogue-pool}"
-: "${MININGCORE_IMAGE:=ghcr.io/roguezerobackups-ui/rogue-miningcore:4b628c1-r2}" "${PORTAL_IMAGE:=ghcr.io/roguezerobackups-ui/rogue-pool-portal:0.1.0}"
+: "${MININGCORE_IMAGE:=ghcr.io/roguezerobackups-ui/rogue-miningcore:4b628c1-r3}" "${PORTAL_IMAGE:=ghcr.io/roguezerobackups-ui/rogue-pool-portal:0.1.0}"
 export DATA_DIR MININGCORE_IMAGE PORTAL_IMAGE
 
 # ---------- 1. Preflight: print hardware/OS, stop if unsupported ----------
