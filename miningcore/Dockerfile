@@ -3,7 +3,7 @@
 # plus the Rogue username-auth patch (stratum login = account.worker, checked against the portal).
 FROM mcr.microsoft.com/dotnet/sdk:6.0-jammy AS builder
 ARG MININGCORE_REPO=https://github.com/blackmennewstyle/miningcore
-ARG MININGCORE_COMMIT=4b628c1e8e580d64fa4f07ff437304a2edcfdf4e
+ARG MININGCORE_COMMIT=4b628c1c8e580d64fa4f07ff437304a2edcfdf4e
 RUN apt-get update && apt-get -y install git build-essential pkg-config libssl-dev libboost-dev libsodium-dev libzmq3-dev python3 && rm -rf /var/lib/apt/lists/*
 RUN git clone "$MININGCORE_REPO" /app && cd /app && git checkout "$MININGCORE_COMMIT"
 COPY native/build-libs-portable.sh /app/src/Miningcore/build-libs-linux.sh
